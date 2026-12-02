@@ -867,7 +867,20 @@ export default function App() {
       );
     }
 
-    setFollowUps((prev) => [newItem, ...prev]);
+    setFollowUps((prev) => {
+      const nextFollowUps = [newItem, ...prev];
+      try {
+        const raw = window.localStorage.getItem('pppl_live_cache_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          parsed.followUps = nextFollowUps;
+          window.localStorage.setItem('pppl_live_cache_v1', JSON.stringify(parsed));
+        }
+      } catch {
+        // Ignore cache update errors
+      }
+      return nextFollowUps;
+    });
 
     // If follow-up reports payment received, add as Tally Unverified receipt immediately
     if (

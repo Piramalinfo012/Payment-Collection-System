@@ -766,9 +766,11 @@ export async function fetchWorkspaceFromAppsScript(
     if (!partyName) return;
     const resolved = resolvePartyForName(partyName);
     const notes = String(row.remark || row.remarkIfany || row.actionPoint || '').trim();
+    const rawTs = String(row.timestamp || row.date || '').trim();
     const fuDate =
       normalizeDateISO(String(row.date || row.timestamp || '')) ||
       new Date().toISOString().slice(0, 10);
+    const fuTime = extractTimeHHMM(rawTs) || '11:30';
     const nextDate = normalizeDateISO(String(row.nextFollowUpDate || ''));
     const rawPayStatus = String(row.paymentStatus || '').trim();
     const isReportedReceived =
@@ -793,7 +795,7 @@ export async function fetchWorkspaceFromAppsScript(
       contactPerson: 'Accounts Team',
       contactNumber: resolved?.mobileNumber || '',
       followUpDate: fuDate,
-      followUpTime: '11:30',
+      followUpTime: fuTime,
       status: normalizedStatus,
       discussionNotes: notes || rawPayStatus || 'Follow-up response',
       commitmentAmount: isReportedReceived ? 0 : reportedAmt,
@@ -1230,7 +1232,10 @@ function makeCodeFromName(name: string, sn?: string, idx = 0): string {
 function normalizeDateISO(raw: string): string {
   if (!raw) return '';
   const trimmed = raw.trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  if (/^\d{4}-\d{2}-\d{2}[T\s]/.test(trimmed) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) {
+    return trimmed.slice(0, 10);
+  }
   // DD/MM/YYYY or DD-MM-YYYY (with optional time)
   const dmy = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
   if (dmy) {
@@ -1243,6 +1248,22 @@ function normalizeDateISO(raw: string): string {
     const m = String(parsed.getMonth() + 1).padStart(2, '0');
     const d = String(parsed.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
+  }
+  return '';
+}
+
+function extractTimeHHMM(raw: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  const dmyTime = trimmed.match(/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\s+(\d{1,2}):(\d{2})/);
+  if (dmyTime) {
+    return `${dmyTime[1].padStart(2, '0')}:${dmyTime[2]}`;
+  }
+  const parsed = new Date(trimmed);
+  if (!Number.isNaN(parsed.getTime()) && trimmed.includes('T')) {
+    const hh = String(parsed.getHours()).padStart(2, '0');
+    const mm = String(parsed.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
   }
   return '';
 }
