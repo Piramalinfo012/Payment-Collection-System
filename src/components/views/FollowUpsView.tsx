@@ -41,11 +41,18 @@ export function FollowUpsView({
   onAddFollowUp,
   onSelectPartyByCode,
 }: FollowUpsViewProps) {
+  const todayISO = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+  }, []);
+
   const [activeTab, setActiveTab] = useState<'logs' | 'overdue_bills'>('logs');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [userFilter, setUserFilter] = useState('ALL');
-  const [dateFilter, setDateFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState(todayISO);
   const [page, setPage] = useState(1);
   const [overduePage, setOverduePage] = useState(1);
 
@@ -86,7 +93,14 @@ export function FollowUpsView({
         }
         if (statusFilter !== 'ALL' && f.status !== statusFilter) return false;
         if (userFilter !== 'ALL' && f.userId !== userFilter) return false;
-        if (dateFilter && f.followUpDate !== dateFilter) return false;
+        if (
+          dateFilter &&
+          f.followUpDate !== dateFilter &&
+          f.nextFollowUpDate !== dateFilter &&
+          f.nextPaymentDate !== dateFilter
+        ) {
+          return false;
+        }
         return true;
       })
       .sort((a, b) =>
@@ -463,6 +477,37 @@ export function FollowUpsView({
           />
         )}
 
+        <div className="inline-flex items-center rounded-lg border border-[#E2D8CE] bg-[#FAF6F1] p-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              setDateFilter(todayISO);
+              setPage(1);
+            }}
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+              dateFilter === todayISO
+                ? 'bg-[#EA580C] text-white shadow-sm'
+                : 'text-stone-600 hover:text-stone-900'
+            }`}
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDateFilter('');
+              setPage(1);
+            }}
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+              dateFilter === ''
+                ? 'bg-[#EA580C] text-white shadow-sm'
+                : 'text-stone-600 hover:text-stone-900'
+            }`}
+          >
+            All
+          </button>
+        </div>
+
         <input
           type="date"
           aria-label="Filter by date"
@@ -473,15 +518,6 @@ export function FollowUpsView({
           }}
           className="px-3 py-2 text-xs border border-[#E2D8CE] rounded-lg bg-white focus:outline-none focus:border-[#EA580C]"
         />
-        {dateFilter && (
-          <button
-            type="button"
-            onClick={() => setDateFilter('')}
-            className="text-xs text-[#C2410C] hover:underline"
-          >
-            Clear date
-          </button>
-        )}
         </div>
       </MotionCard>
 
