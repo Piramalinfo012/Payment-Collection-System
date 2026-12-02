@@ -510,40 +510,110 @@ export function PartyDetailDrawer({
                   )}
 
                   {activeTab === 'followUps' && (
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                       {partyFollowUps.length === 0 ? (
                         <p className="text-sm text-stone-500 py-6 text-center border border-dashed border-[#E2D8CE] rounded-xl">
                           No follow-ups logged for this party.
                         </p>
                       ) : (
-                        partyFollowUps.map((f) => (
-                          <div
-                            key={f.id}
-                            className="p-3.5 rounded-xl border border-[#EAE2D9] bg-white"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                              <span className="font-semibold text-stone-900">
-                                {formatDateDisplay(f.followUpDate)} · {f.followUpTime} ·{' '}
-                                {userMap.get(f.userId) || f.userId}
-                              </span>
-                              <span className="font-medium text-[#C2410C]">
-                                {f.status}
-                              </span>
-                            </div>
-                            <p className="mt-1.5 text-xs text-stone-700">
-                              {f.discussionNotes}
-                            </p>
-                            {f.commitmentAmount > 0 && (
-                              <div className="mt-2 flex items-center gap-2 text-xs text-amber-800 font-medium">
-                                <CalendarClock className="w-3.5 h-3.5" />
-                                <span>
-                                  Promised {formatINR(f.commitmentAmount)} on{' '}
-                                  {formatDateDisplay(f.nextPaymentDate)}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        ))
+                        <div className="border border-[#EAE2D9] rounded-xl overflow-x-auto bg-white">
+                          <table className="w-full text-xs">
+                            <thead className="bg-[#FAF6F1] border-b border-[#EAE2D9] text-stone-600">
+                              <tr>
+                                <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">#</th>
+                                <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">Date & Time</th>
+                                <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">Officer</th>
+                                <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">Status</th>
+                                <th className="text-left px-3 py-2.5 font-semibold">Discussion & Remark</th>
+                                <th className="text-right px-3 py-2.5 font-semibold whitespace-nowrap">Commitment</th>
+                                <th className="text-left px-3 py-2.5 font-semibold whitespace-nowrap">Next Follow-up</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#F4ECE3]">
+                              {partyFollowUps.map((f, index) => {
+                                const hasExtraRemark =
+                                  Boolean(f.remarks?.trim()) &&
+                                  f.remarks.trim().toLowerCase() !==
+                                    f.discussionNotes.trim().toLowerCase();
+                                return (
+                                  <tr
+                                    key={f.id}
+                                    className="hover:bg-orange-50/40 transition-colors align-top"
+                                  >
+                                    <td className="px-3 py-2.5 font-mono text-stone-400 whitespace-nowrap">
+                                      {partyFollowUps.length - index}
+                                    </td>
+                                    <td className="px-3 py-2.5 whitespace-nowrap">
+                                      <div className="font-semibold text-stone-900">
+                                        {formatDateDisplay(f.followUpDate)}
+                                      </div>
+                                      <div className="text-[11px] font-mono text-stone-400">
+                                        {f.followUpTime || '—'}
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2.5 whitespace-nowrap">
+                                      <div className="font-medium text-stone-800">
+                                        {userMap.get(f.userId) || f.userId}
+                                      </div>
+                                      {f.contactPerson && (
+                                        <div className="text-[11px] text-stone-400">
+                                          {f.contactPerson}
+                                          {f.contactNumber ? ` · ${f.contactNumber}` : ''}
+                                        </div>
+                                      )}
+                                    </td>
+                                    <td className="px-3 py-2.5 whitespace-nowrap">
+                                      <StatusText
+                                        label={f.status}
+                                        tone={
+                                          f.status === 'Full Payment Received' ||
+                                          f.status === 'Part Payment Received'
+                                            ? 'success'
+                                            : f.status === 'Payment Promised'
+                                            ? 'info'
+                                            : f.status === 'Payment Dispute' ||
+                                              f.status === 'Not Connected' ||
+                                              f.status === 'Call Not Answered'
+                                            ? 'danger'
+                                            : 'warning'
+                                        }
+                                      />
+                                    </td>
+                                    <td className="px-3 py-2.5 text-stone-700 min-w-[220px]">
+                                      <p className="whitespace-pre-line">{f.discussionNotes}</p>
+                                      {hasExtraRemark && (
+                                        <p className="mt-1 text-[11px] text-[#C2410C] bg-orange-50/70 px-2 py-0.5 rounded inline-block">
+                                          Remark: {f.remarks}
+                                        </p>
+                                      )}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right whitespace-nowrap font-mono tabular-nums">
+                                      {f.commitmentAmount > 0 ? (
+                                        <div>
+                                          <div className="font-semibold text-amber-800">
+                                            {formatINR(f.commitmentAmount)}
+                                          </div>
+                                          {f.nextPaymentDate && (
+                                            <div className="text-[11px] text-stone-500">
+                                              {formatDateDisplay(f.nextPaymentDate)}
+                                            </div>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <span className="text-stone-400">—</span>
+                                      )}
+                                    </td>
+                                    <td className="px-3 py-2.5 whitespace-nowrap text-[#C2410C] font-medium">
+                                      {f.nextFollowUpDate
+                                        ? formatDateDisplay(f.nextFollowUpDate)
+                                        : '—'}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
                       )}
                     </div>
                   )}
